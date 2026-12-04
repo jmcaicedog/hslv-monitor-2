@@ -144,61 +144,63 @@ export default function Home() {
             <p className="text-white p-4">Cargando ubicaciones...</p>
           )}
         </div>
-        <div className="flex-1 p-6 pt-16 lg:p-6 ml-0 lg:ml-64">
+        <div className="min-w-0 flex-1 p-6 pt-0 lg:p-6 ml-0 lg:ml-64">
           <div
-            className={`sticky top-0 z-[120] -mx-2 mb-4 rounded-b-xl border-b border-gray-200 bg-white/95 px-2 pb-3 pt-2 shadow-sm backdrop-blur ${
+            className={`sticky top-0 z-[120] -mx-2 mb-4 rounded-b-xl border-b border-gray-200 bg-white/95 px-2 pb-3 pt-4 lg:pt-2 shadow-sm backdrop-blur ${
               isSidebarOpen ? "hidden lg:block" : "block"
             }`}
           >
-            <div className="mb-2 flex items-center justify-end gap-2">
-              <Link
-                href="/reporte-mensual"
-                className="bg-teal-700 hover:bg-teal-600 text-white p-2 rounded-full flex items-center shadow-lg"
-                title="Reporte de mes anterior"
-                aria-label="Reporte de mes anterior"
-              >
-                <FileBarChart size={20} />
-              </Link>
-              <Link
-                href="/informe-fuera-de-rango"
-                className="bg-orange-700 hover:bg-orange-600 text-white p-2 rounded-full flex items-center shadow-lg"
-                title="Informe masivo de mediciones fuera de rango"
-                aria-label="Informe masivo de mediciones fuera de rango"
-              >
-                <FileWarning size={20} />
-              </Link>
-              {isAdmin && (
-                <>
-                  <Link
-                    href="/admin/users"
-                    className="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded-full flex items-center shadow-lg"
-                    title="Administrar usuarios"
-                  >
-                    <Users size={20} />
-                  </Link>
-                  <Link
-                    href="/admin/alerts"
-                    className="bg-amber-600 hover:bg-amber-500 text-white p-2 rounded-full flex items-center shadow-lg"
-                    title="Configurar notificaciones"
-                  >
-                    <Bell size={20} />
-                  </Link>
-                  <Link
-                    href="/admin/alarm-logs"
-                    className="bg-purple-600 hover:bg-purple-500 text-white p-2 rounded-full flex items-center shadow-lg"
-                    title="Historial de eventos"
-                  >
-                    <ScrollText size={20} />
-                  </Link>
-                </>
-              )}
-              <button
-                onClick={() => authClient.signOut()}
-                className="bg-red-600 hover:bg-red-500 text-white p-2 rounded-full flex items-center shadow-lg"
-                title="Cerrar sesión"
-              >
-                <LogOut size={20} />
-              </button>
+            <div className="mb-2 overflow-x-auto pl-12 min-[320px]:overflow-visible lg:pl-0">
+              <div className="flex min-h-10 w-max min-w-full items-center justify-end gap-1 min-[400px]:gap-2 lg:min-h-0">
+                <Link
+                  href="/reporte-mensual"
+                  className="bg-teal-700 hover:bg-teal-600 text-white p-1.5 min-[400px]:p-2 rounded-full flex items-center shadow-lg"
+                  title="Reporte de mes anterior"
+                  aria-label="Reporte de mes anterior"
+                >
+                  <FileBarChart size={20} />
+                </Link>
+                <Link
+                  href="/informe-fuera-de-rango"
+                  className="bg-orange-700 hover:bg-orange-600 text-white p-1.5 min-[400px]:p-2 rounded-full flex items-center shadow-lg"
+                  title="Informe masivo de mediciones fuera de rango"
+                  aria-label="Informe masivo de mediciones fuera de rango"
+                >
+                  <FileWarning size={20} />
+                </Link>
+                {isAdmin && (
+                  <>
+                    <Link
+                      href="/admin/users"
+                      className="bg-blue-600 hover:bg-blue-500 text-white p-1.5 min-[400px]:p-2 rounded-full flex items-center shadow-lg"
+                      title="Administrar usuarios"
+                    >
+                      <Users size={20} />
+                    </Link>
+                    <Link
+                      href="/admin/alerts"
+                      className="bg-amber-600 hover:bg-amber-500 text-white p-1.5 min-[400px]:p-2 rounded-full flex items-center shadow-lg"
+                      title="Configurar notificaciones"
+                    >
+                      <Bell size={20} />
+                    </Link>
+                    <Link
+                      href="/admin/alarm-logs"
+                      className="bg-purple-600 hover:bg-purple-500 text-white p-1.5 min-[400px]:p-2 rounded-full flex items-center shadow-lg"
+                      title="Historial de eventos"
+                    >
+                      <ScrollText size={20} />
+                    </Link>
+                  </>
+                )}
+                <button
+                  onClick={() => authClient.signOut()}
+                  className="bg-red-600 hover:bg-red-500 text-white p-1.5 min-[400px]:p-2 rounded-full flex items-center shadow-lg"
+                  title="Cerrar sesión"
+                >
+                  <LogOut size={20} />
+                </button>
+              </div>
             </div>
             <p className="mb-2">
               {selectedLocation
