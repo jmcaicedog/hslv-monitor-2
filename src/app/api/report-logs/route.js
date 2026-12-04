@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { insertReportLog, listReportLogs, listReportLogUsers, REPORT_TYPES } from "@/lib/report-log-db";
 import { getCurrentUser, isAdminUser } from "@/lib/auth-server";
+import { reportLogTarget } from "@/lib/report-log-input.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -86,29 +87,25 @@ export async function POST(request) {
       );
     }
 
-    const sensorIdRaw = Number(body?.sensorId);
-    const sensorId = Number.isFinite(sensorIdRaw) ? Math.trunc(sensorIdRaw) : null;
-
-    if (sensorId === null) {
+    const target = reportLogTarget(body, reportType, user);
+    if (!target) {
       return NextResponse.json(
-        { ok: false, error: "sensorId es obligatorio." },
+        { ok: false, error: "Sensor o cantidad de sensores inválida." },
         { status: 400 }
       );
     }
 
     const log = await insertReportLog({
-      sensorId,
-      sensorName: sanitizeText(body?.sensorName, MAX_SENSOR_NAME_LENGTH),
+      sensorId: target.sensorId,
+      sensorName: sanitizeText(target.sensorName, MAX_SENSOR_NAME_LENGTH),
       reportType,
       observations: sanitizeText(body?.observations, MAX_OBSERVATIONS_LENGTH),
       rangeLabel: sanitizeText(body?.rangeLabel, MAX_RANGE_LABEL_LENGTH),
       rangeStart: body?.rangeStart,
       rangeEnd: body?.rangeEnd,
-      userId: user.id,
-      userName: reportType.startsWith("monthly-")
-        ? sanitizeText(body?.generatedBy, 200) || user.name
-        : user.name,
-      userEmail: user.email,
+      userId: target.userId,
+      userName: target.userName,
+      userEmail: target.userEmail,
     });
 
     return NextResponse.json({ ok: true, log }, { status: 201 });

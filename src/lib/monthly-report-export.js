@@ -21,6 +21,18 @@ function metricsFor(rows) {
   return present.length ? present : REPORT_METRICS.slice(0, 2);
 }
 
+function extremaFor(rows, key) {
+  const values = rows.map((row) => valueFor(row, key)).filter((value) => value !== null);
+  return values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
+}
+
+function extremeColor(value, extrema) {
+  if (value === null || !extrema || extrema.min === extrema.max) return null;
+  if (value === extrema.min) return "DC2626";
+  if (value === extrema.max) return "15803D";
+  return null;
+}
+
 function chartFor(rows, metric, threshold) {
   const canvas = document.createElement("canvas");
   canvas.width = 1000;
@@ -146,11 +158,15 @@ export async function buildMonthlyPdf(reports, metadata, onProgress) {
       ensure(5); doc.text(line, 10, y); y += 5;
     }
     y += 3;
-    for (const metric of metricsFor(report.rows)) {
+    const metrics = metricsFor(report.rows);
+    for (const metric of metrics) {
       const chart = chartFor(report.rows, metric, report.threshold);
       ensure(73);
       doc.addImage(chart.toDataURL("image/png"), "PNG", 10, y, 190, 72);
       y += 77;
+    }
+    for (const metric of metrics) {
+      const extrema = extremaFor(report.rows, metric.key);
       const tableHeader = () => {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
@@ -171,7 +187,10 @@ export async function buildMonthlyPdf(reports, metadata, onProgress) {
         doc.text(`${String(row.hour).padStart(2, "0")}:00`, 48, y);
         doc.text(observedAt(row), 90, y);
         const value = valueFor(row, metric.key);
+        const color = extremeColor(value, extrema);
+        if (color) doc.setTextColor(`#${color}`);
         doc.text(value === null ? "" : value.toFixed(2), 165, y);
+        if (color) doc.setTextColor(0, 0, 0);
         y += 5;
       }
       y += 5;
@@ -195,18 +214,27 @@ export async function buildMonthlyExcel(reports, metadata, onProgress) {
     sheet.addRow(["Generado", metadata.generatedAt]);
     sheet.addRow(["Zona horaria", REPORT_TIME_ZONE]);
     sheet.addRow([]);
-    for (const metric of metricsFor(report.rows)) {
+    const metrics = metricsFor(report.rows);
+    for (const metric of metrics) {
+      const canvas = chartFor(report.rows, metric, report.threshold);
+      const image = workbook.addImage({ base64: canvas.toDataURL("image/png"), extension: "png" });
+      sheet.addImage(image, { tl: { col: 0, row: sheet.rowCount }, ext: { width: 620, height: 236 } });
+      for (let row = 0; row < 13; row += 1) sheet.addRow([]);
+    }
+    for (const metric of metrics) {
+      const extrema = extremaFor(report.rows, metric.key);
       const title = sheet.addRow([`${metric.label} (${metric.unit})`]);
       title.font = { bold: true };
       const header = sheet.addRow(["Fecha", "Hora objetivo", "Lectura real", "Valor"]);
       header.font = { bold: true };
       for (const row of report.rows) {
-        const excelRow = sheet.addRow([row.date, `${String(row.hour).padStart(2, "0")}:00`, observedAt(row), valueFor(row, metric.key)]);
-        excelRow.getCell(4).numFmt = "0.00";
+        const value = valueFor(row, metric.key);
+        const excelRow = sheet.addRow([row.date, `${String(row.hour).padStart(2, "0")}:00`, observedAt(row), value]);
+        const valueCell = excelRow.getCell(4);
+        valueCell.numFmt = "0.00";
+        const color = extremeColor(value, extrema);
+        if (color) valueCell.font = { color: { argb: `FF${color}` } };
       }
-      const canvas = chartFor(report.rows, metric, report.threshold);
-      const image = workbook.addImage({ base64: canvas.toDataURL("image/png"), extension: "png" });
-      sheet.addImage(image, { tl: { col: 4, row: title.number - 1 }, ext: { width: 620, height: 236 } });
       sheet.addRow([]);
     }
   }

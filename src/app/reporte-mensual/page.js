@@ -6,6 +6,7 @@ import SearchBar from "@/components/SearchBar";
 import { fetchCurrentUser, fetchSensorAlarmState, fetchSensorsData, logReportGeneration } from "@/utils/api";
 import { lastTwelveMonths } from "@/lib/monthly-report.mjs";
 import { buildMonthlyExcel, buildMonthlyPdf, downloadMonthlyReport } from "@/lib/monthly-report-export";
+import { Home } from "lucide-react";
 
 const filters = [
   { key: "connected", label: "Con conexión" },
@@ -36,10 +37,14 @@ export default function MonthlyReportPage() {
     Promise.all([fetchSensorsData(), fetchCurrentUser()])
       .then(([list, me]) => {
         if (!active) return;
+        const userName = me.user?.name?.trim() || me.user?.email?.trim();
+        if (!userName) throw new Error("No se pudo identificar al usuario que genera el reporte.");
         setSensors(list);
-        setName(me.user?.name || me.user?.email || "");
+        setName(userName);
       })
-      .catch((err) => { if (active) setError(err.message); })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "No se pudo cargar el formulario.");
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -76,7 +81,9 @@ export default function MonthlyReportPage() {
   async function generate(event) {
     event.preventDefault();
     if (!selected.size || !name.trim()) {
-      setError("Selecciona al menos un sensor y escribe el nombre de quien genera el reporte.");
+      setError(!name.trim()
+        ? "No se pudo identificar al usuario que genera el reporte."
+        : "Selecciona al menos un sensor.");
       return;
     }
     setError("");
@@ -92,7 +99,7 @@ export default function MonthlyReportPage() {
         ]);
         const payload = await response.json();
         if (!response.ok) throw new Error(`${sensor.title}: ${payload.error || "No se pudieron consultar las lecturas."}`);
-        reports.push({ ...payload, sensorId: sensor.id, threshold: alarm.alarm?.threshold });
+        reports.push({ ...payload, threshold: alarm.alarm?.threshold });
       }
       const metadata = {
         month, name: name.trim(), observations: observations.trim(),
@@ -104,19 +111,17 @@ export default function MonthlyReportPage() {
         ? await buildMonthlyPdf(reports, metadata, setProgress)
         : await buildMonthlyExcel(reports, metadata, setProgress);
 
-      for (const [index, report] of reports.entries()) {
-        setProgress(`Registrando sensor ${index + 1} de ${reports.length}...`);
-        try {
-          await logReportGeneration({
-            sensorId: report.sensorId, sensorName: report.sensorName,
-            reportType: format === "pdf" ? "monthly-pdf" : "monthly-excel",
-            observations: metadata.observations, generatedBy: metadata.name,
-            rangeLabel: `Mes: ${month} (America/Bogota)`,
-            rangeStart: report.start, rangeEnd: report.end,
-          });
-        } catch (err) {
-          throw new Error(`No se pudo registrar ${report.sensorName}. Ya se registraron ${index} sensores; el archivo no se descargó. ${err.message}`);
-        }
+      setProgress("Registrando reporte...");
+      try {
+        await logReportGeneration({
+          sensorCount: reports.length,
+          reportType: format === "pdf" ? "monthly-pdf" : "monthly-excel",
+          observations: metadata.observations,
+          rangeLabel: `Mes: ${month} (America/Bogota)`,
+          rangeStart: reports[0].start, rangeEnd: reports[0].end,
+        });
+      } catch (err) {
+        throw new Error(`No se pudo registrar el reporte; el archivo no se descargó. ${err instanceof Error ? err.message : ""}`);
       }
       downloadMonthlyReport(blob, month, format);
     } catch (err) {
@@ -128,61 +133,73 @@ export default function MonthlyReportPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl p-4 sm:p-6">
-      <Link href="/" className="text-blue-700 hover:underline">← Volver a sensores</Link>
-      <h1 className="mt-4 text-2xl font-bold">Reporte de mes anterior</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        Se seleccionan las lecturas más cercanas a las 9:00 y 16:00 de cada día, en hora de Colombia, sin repetir lecturas. Los datos faltantes quedan vacíos.
-      </p>
-      {error && <p role="alert" className="my-4 rounded border border-red-300 bg-red-50 p-3 text-red-700">{error}</p>}
-      <form onSubmit={generate} className="mt-4 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="font-medium">Mes
-            <select value={month} onChange={(event) => setMonth(event.target.value)} disabled={!!progress} className="mt-1 block w-full rounded border p-2">
-              {months.map((value) => <option key={value} value={value}>{new Date(`${value}-01T12:00:00Z`).toLocaleDateString("es-CO", { timeZone: "UTC", month: "long", year: "numeric" })}</option>)}
-            </select>
-          </label>
-          <label className="font-medium">Ubicación
-            <select value={location} onChange={(event) => setLocation(event.target.value)} className="mt-1 block w-full rounded border p-2">
-              <option value="">Todas las ubicaciones</option>
-              {locations.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
+    <main className="min-h-screen bg-gray-900 p-4 text-white sm:p-6">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold">Reporte de mes anterior</h1>
+          <Link href="/" title="Volver al inicio" aria-label="Volver al inicio" className="flex items-center rounded-full bg-gray-700 p-2 text-white shadow-lg hover:bg-gray-600">
+            <Home size={20} />
+          </Link>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {filters.map((filter) => <button key={filter.key} type="button" onClick={() => toggle(setStatusFilters, filter.key)} aria-pressed={statusFilters.has(filter.key)} className={`rounded-full border px-3 py-1 text-sm ${statusFilters.has(filter.key) ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300"}`}>{filter.label}</button>)}
-          {statusFilters.size > 0 && <button type="button" onClick={() => setStatusFilters(new Set())} className="rounded-full border px-3 py-1 text-sm">Limpiar filtros</button>}
-        </div>
-        <SearchBar value={search} onChange={setSearch} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>{selected.size} seleccionados · {visible.length} visibles</span>
-          <div className="flex gap-3 text-sm text-blue-700">
-            <button type="button" disabled={!!progress} onClick={() => selectVisible(true)}>Seleccionar visibles</button>
-            <button type="button" disabled={!!progress} onClick={() => selectVisible(false)}>Deseleccionar visibles</button>
-          </div>
-        </div>
-        <div className="max-h-96 overflow-auto rounded border border-gray-300">
-          {loading ? <p className="p-3">Cargando sensores...</p> : visible.length === 0 ? <p className="p-3">No hay sensores disponibles.</p> : visible.map((sensor) => (
-            <label key={sensor.id} className="flex cursor-pointer items-center gap-3 border-b p-3 last:border-0 hover:bg-gray-50">
-              <input type="checkbox" checked={selected.has(sensor.id)} onChange={() => toggle(setSelected, sensor.id)} disabled={!!progress} />
-              <span><span className="font-medium">{sensor.title}</span><span className="block text-sm text-gray-600">{sensor.description || "Sin ubicación"}</span></span>
+        <p className="text-sm text-gray-300">
+          Se seleccionan las lecturas más cercanas a las 9:00 y 16:00 de cada día, en hora de Colombia, sin repetir lecturas. Los datos faltantes quedan vacíos.
+        </p>
+        {error && <p role="alert" className="rounded border border-red-700 bg-red-900/50 p-3 text-red-200">{error}</p>}
+        <form onSubmit={generate} className="space-y-6">
+          <section className="space-y-4 rounded-lg border border-gray-700 bg-gray-800 p-4">
+            <h2 className="text-lg font-semibold">Seleccionar sensores</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="font-medium">Mes
+                <select value={month} onChange={(event) => setMonth(event.target.value)} disabled={!!progress} className="mt-1 block w-full rounded-md border border-gray-600 bg-gray-900 px-3 py-2">
+                  {months.map((value) => <option key={value} value={value}>{new Date(`${value}-01T12:00:00Z`).toLocaleDateString("es-CO", { timeZone: "UTC", month: "long", year: "numeric" })}</option>)}
+                </select>
+              </label>
+              <label className="font-medium">Ubicación
+                <select value={location} onChange={(event) => setLocation(event.target.value)} className="mt-1 block w-full rounded-md border border-gray-600 bg-gray-900 px-3 py-2">
+                  <option value="">Todas las ubicaciones</option>
+                  {locations.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {filters.map((filter) => <button key={filter.key} type="button" onClick={() => toggle(setStatusFilters, filter.key)} aria-pressed={statusFilters.has(filter.key)} className={`rounded-full border px-3 py-1 text-sm ${statusFilters.has(filter.key) ? "border-blue-500 bg-blue-600 text-white" : "border-gray-600 bg-gray-900 text-gray-200 hover:bg-gray-700"}`}>{filter.label}</button>)}
+              {statusFilters.size > 0 && <button type="button" onClick={() => setStatusFilters(new Set())} className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-sm hover:bg-gray-700">Limpiar filtros</button>}
+            </div>
+            <SearchBar value={search} onChange={setSearch} dark />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{selected.size} seleccionados · {visible.length} visibles</span>
+              <div className="flex gap-3 text-sm text-blue-400">
+                <button type="button" disabled={!!progress} onClick={() => selectVisible(true)}>Seleccionar visibles</button>
+                <button type="button" disabled={!!progress} onClick={() => selectVisible(false)}>Deseleccionar visibles</button>
+              </div>
+            </div>
+            <div className="max-h-96 overflow-auto rounded-md border border-gray-700 bg-gray-900">
+              {loading ? <p className="p-3">Cargando sensores...</p> : visible.length === 0 ? <p className="p-3">No hay sensores disponibles.</p> : visible.map((sensor) => (
+                <label key={sensor.id} className="flex cursor-pointer items-center gap-3 border-b border-gray-700 p-3 last:border-0 hover:bg-gray-800">
+                  <input type="checkbox" checked={selected.has(sensor.id)} onChange={() => toggle(setSelected, sensor.id)} disabled={!!progress} />
+                  <span><span className="font-medium">{sensor.title}</span><span className="block text-sm text-gray-400">{sensor.description || "Sin ubicación"}</span></span>
+                </label>
+              ))}
+            </div>
+          </section>
+          <section className="space-y-4 rounded-lg border border-gray-700 bg-gray-800 p-4">
+            <h2 className="text-lg font-semibold">Generar reporte</h2>
+            <label className="block font-medium">Nombre de quien genera el reporte
+              <input readOnly value={name} className="mt-1 block w-full rounded-md border border-gray-600 bg-gray-900 px-3 py-2 text-gray-300" />
             </label>
-          ))}
-        </div>
-        <label className="block font-medium">Nombre de quien genera el reporte
-          <input required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} disabled={!!progress} className="mt-1 block w-full rounded border p-2" />
-        </label>
-        <label className="block font-medium">Descripción / observaciones
-          <textarea maxLength={2000} value={observations} onChange={(event) => setObservations(event.target.value)} disabled={!!progress} rows={3} className="mt-1 block w-full rounded border p-2" />
-        </label>
-        <label className="block font-medium">Formato
-          <select value={format} onChange={(event) => setFormat(event.target.value)} disabled={!!progress} className="mt-1 block rounded border p-2">
-            <option value="pdf">PDF</option><option value="excel">Excel</option>
-          </select>
-        </label>
-        <button type="submit" disabled={loading || !!progress || !selected.size} className="rounded bg-blue-700 px-5 py-2 font-semibold text-white disabled:opacity-50">Generar reporte</button>
-        {progress && <p role="status">{progress}</p>}
-      </form>
+            <label className="block font-medium">Descripción / observaciones
+              <textarea maxLength={2000} value={observations} onChange={(event) => setObservations(event.target.value)} disabled={!!progress} rows={3} className="mt-1 block w-full rounded-md border border-gray-600 bg-gray-900 px-3 py-2" />
+            </label>
+            <label className="block font-medium">Formato
+              <select value={format} onChange={(event) => setFormat(event.target.value)} disabled={!!progress} className="mt-1 block rounded-md border border-gray-600 bg-gray-900 px-3 py-2">
+                <option value="pdf">PDF</option><option value="excel">Excel</option>
+              </select>
+            </label>
+            <button type="submit" disabled={loading || !!progress || !selected.size || !name.trim()} className="w-full rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-blue-800 sm:w-auto">Generar reporte</button>
+            {progress && <p role="status">{progress}</p>}
+          </section>
+        </form>
+      </div>
     </main>
   );
 }

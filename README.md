@@ -25,8 +25,11 @@ lecturas más cercanas a las 9:00 y 16:00, en hora de Colombia
 (`America/Bogota`), sin límite de distancia y sin reutilizar una lectura para
 ambos horarios. Si no hay lectura disponible para una fila, sus valores quedan
 vacíos. Se muestra también la hora real de cada lectura. El nombre del
-responsable y las observaciones se incluyen en el archivo y en el historial
-de generación, con un registro por sensor.
+usuario autenticado y las observaciones se incluyen en el archivo y en el
+historial de generación, con un solo registro por reporte masivo.
+Para cada sensor se muestran primero las gráficas y después las tablas;
+en estas, los mínimos aparecen en rojo y los máximos en verde, salvo cuando
+ambos coinciden.
 
 ## Instalación
 

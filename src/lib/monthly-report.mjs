@@ -1,10 +1,10 @@
 export const REPORT_TIME_ZONE = "America/Bogota";
 
 export const REPORT_METRICS = [
-  { key: "temperatura", label: "Temperatura", unit: "°C" },
   { key: "humedad", label: "Humedad", unit: "%" },
-  { key: "temperatura2", label: "Temperatura de Sonda", unit: "°C" },
+  { key: "temperatura", label: "Temperatura", unit: "°C" },
   { key: "humedad2", label: "Humedad de Sonda", unit: "%" },
+  { key: "temperatura2", label: "Temperatura de Sonda", unit: "°C" },
   { key: "voltaje", label: "Voltaje", unit: "V" },
   { key: "presion", label: "Presión", unit: "KPa" },
   { key: "luz", label: "Luz", unit: "lx" },
