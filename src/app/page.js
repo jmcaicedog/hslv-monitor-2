@@ -7,6 +7,7 @@ import Sidebar from "@/components/Sidebar";
 import { fetchCurrentUser, fetchSensorsData } from "@/utils/api";
 import {
   Bell,
+  FileBarChart,
   FilterX,
   LogOut,
   ScrollText,
@@ -149,6 +150,14 @@ export default function Home() {
             }`}
           >
             <div className="mb-2 flex items-center justify-end gap-2">
+              <Link
+                href="/reporte-mensual"
+                className="bg-teal-700 hover:bg-teal-600 text-white p-2 rounded-full flex items-center shadow-lg"
+                title="Reporte de mes anterior"
+                aria-label="Reporte de mes anterior"
+              >
+                <FileBarChart size={20} />
+              </Link>
               {isAdmin && (
                 <>
                   <Link

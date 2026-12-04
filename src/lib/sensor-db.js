@@ -1,5 +1,6 @@
 import { query, withDbClient } from "./db.js";
 import { ensureAlertRuntimeSchema } from "./alerts.js";
+import { selectDailyReadings, monthBounds } from "./monthly-report.mjs";
 
 let schemaEnsured = false;
 const SENSOR_SCHEMA_VERSION = 10;
@@ -412,6 +413,49 @@ export async function getSensorsOverview() {
         : parsePayloadMetricAny(payload, ["field6"]) ?? row.luz,
     };
   });
+}
+
+export async function getMonthlyReportReadings(sensorId, month) {
+  const sensor = await query(
+    "SELECT id, title, description FROM sensors WHERE id = $1",
+    [sensorId]
+  );
+  if (!sensor.rows.length) return null;
+
+  const { start, end } = monthBounds(month);
+  const { rows } = await query(
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day, target.hour, sr.*
+     FROM generate_series($2::date::timestamp, ($3::date - 1)::timestamp, interval '1 day') AS day
+     CROSS JOIN (VALUES (9), (16)) AS target(hour)
+     LEFT JOIN LATERAL (
+       SELECT observed_at, temperatura, humedad, temperatura_2, humedad_2,
+              voltaje, presion, luz
+       FROM sensor_readings
+       WHERE sensor_id = $1
+         AND observed_at >= (day AT TIME ZONE 'America/Bogota')
+         AND observed_at < ((day + interval '1 day') AT TIME ZONE 'America/Bogota')
+       ORDER BY abs(extract(epoch FROM
+         (observed_at - ((day + target.hour * interval '1 hour') AT TIME ZONE 'America/Bogota')))),
+         observed_at
+       LIMIT 2
+     ) sr ON TRUE
+     ORDER BY day, target.hour, sr.observed_at`,
+    [sensorId, month + "-01", end.slice(0, 10)]
+  );
+  const isCarro = isCarroDeParoSensor(sensor.rows[0]);
+  const candidates = rows.filter((row) => row.observed_at).map((row) => ({
+    day: row.day, hour: row.hour, timestamp: row.observed_at,
+    temperatura: row.temperatura, humedad: row.humedad,
+    temperatura2: isCarro ? row.temperatura_2 : null,
+    humedad2: isCarro ? row.humedad_2 : null,
+    voltaje: row.voltaje, presion: isCarro ? null : row.presion, luz: row.luz,
+  }));
+  return {
+    sensorName: sensor.rows[0].title,
+    start,
+    end,
+    rows: selectDailyReadings(month, candidates),
+  };
 }
 
 export async function getSensorReadingsByRange({ sensorId, hours, month, startDate, endDate }) {

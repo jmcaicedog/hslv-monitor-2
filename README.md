@@ -13,6 +13,21 @@ HSLV Monitor 2 es una herramienta de monitoreo diseñada para supervisar y gesti
 - Historial de eventos
 - Interfaz web responsive
 
+## Reporte mensual masivo
+
+El botón **Reporte de mes anterior** del inicio está disponible para todos los
+usuarios autenticados. Permite buscar y filtrar sensores por ubicación y estado,
+seleccionar sensores y exportar uno de los últimos 12 meses completos a PDF o
+Excel. Las selecciones se conservan al cambiar los filtros.
+
+El reporte incluye gráficas y tablas por sensor con dos filas por día: las
+lecturas más cercanas a las 9:00 y 16:00, en hora de Colombia
+(`America/Bogota`), sin límite de distancia y sin reutilizar una lectura para
+ambos horarios. Si no hay lectura disponible para una fila, sus valores quedan
+vacíos. Se muestra también la hora real de cada lectura. El nombre del
+responsable y las observaciones se incluyen en el archivo y en el historial
+de generación, con un registro por sensor.
+
 ## Instalación
 
 ```bash

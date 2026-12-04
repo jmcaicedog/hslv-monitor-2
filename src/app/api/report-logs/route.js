@@ -105,7 +105,9 @@ export async function POST(request) {
       rangeStart: body?.rangeStart,
       rangeEnd: body?.rangeEnd,
       userId: user.id,
-      userName: user.name,
+      userName: reportType.startsWith("monthly-")
+        ? sanitizeText(body?.generatedBy, 200) || user.name
+        : user.name,
       userEmail: user.email,
     });
 
