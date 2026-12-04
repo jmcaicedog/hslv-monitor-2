@@ -31,6 +31,14 @@ Para cada sensor se muestran primero las gráficas y después las tablas;
 en estas, los mínimos aparecen en rojo y los máximos en verde, salvo cuando
 ambos coinciden.
 
+El botón **Informe masivo de mediciones fuera de rango** permite seleccionar
+sensores y uno de los últimos 12 meses completos para descargar un único PDF.
+Analiza todas las lecturas de temperatura y humedad del mes en hora de
+Colombia y excluye los valores iguales a cero. Cada sensor incluye el mismo
+resumen y detalle del informe individual; si no hay mediciones fuera de rango,
+se indica mediante un mensaje. Los sensores sin umbrales se identifican en
+el informe. Se registra una sola generación para el informe completo.
+
 ## Instalación
 
 ```bash

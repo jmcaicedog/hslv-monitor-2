@@ -8,6 +8,7 @@ import { fetchCurrentUser, fetchSensorsData } from "@/utils/api";
 import {
   Bell,
   FileBarChart,
+  FileWarning,
   FilterX,
   LogOut,
   ScrollText,
@@ -157,6 +158,14 @@ export default function Home() {
                 aria-label="Reporte de mes anterior"
               >
                 <FileBarChart size={20} />
+              </Link>
+              <Link
+                href="/informe-fuera-de-rango"
+                className="bg-orange-700 hover:bg-orange-600 text-white p-2 rounded-full flex items-center shadow-lg"
+                title="Informe masivo de mediciones fuera de rango"
+                aria-label="Informe masivo de mediciones fuera de rango"
+              >
+                <FileWarning size={20} />
               </Link>
               {isAdmin && (
                 <>

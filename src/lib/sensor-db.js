@@ -458,6 +458,34 @@ export async function getMonthlyReportReadings(sensorId, month) {
   };
 }
 
+export async function getMonthlyOutOfRangeReadings(sensorId, month) {
+  const sensor = await query(
+    "SELECT title FROM sensors WHERE id = $1",
+    [sensorId]
+  );
+  if (!sensor.rows.length) return null;
+
+  const { start, end } = monthBounds(month);
+  const { rows } = await query(
+    `SELECT observed_at, NULLIF(temperatura, 0) AS temperatura, NULLIF(humedad, 0) AS humedad
+     FROM sensor_readings
+     WHERE sensor_id = $1 AND observed_at >= $2 AND observed_at < $3
+       AND (NULLIF(temperatura, 0) IS NOT NULL OR NULLIF(humedad, 0) IS NOT NULL)
+     ORDER BY observed_at`,
+    [sensorId, start, end]
+  );
+  return {
+    sensorName: sensor.rows[0].title,
+    start,
+    end,
+    data: rows.map((row) => ({
+      timestamp: row.observed_at,
+      temperatura: row.temperatura,
+      humedad: row.humedad,
+    })),
+  };
+}
+
 export async function getSensorReadingsByRange({ sensorId, hours, month, startDate, endDate }) {
   const sensorMeta = await query(
     `SELECT id, title, description FROM sensors WHERE id = $1 LIMIT 1;`,

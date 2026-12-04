@@ -1,7 +1,7 @@
 import { query } from "./db.js";
 import { ensureSensorSchema } from "./sensor-db.js";
 
-export const REPORT_TYPES = ["pdf", "csv", "out-of-range-pdf", "monthly-pdf", "monthly-excel"];
+export const REPORT_TYPES = ["pdf", "csv", "out-of-range-pdf", "monthly-pdf", "monthly-excel", "monthly-out-of-range-pdf"];
 
 const REPORT_TYPE_LABELS = {
   pdf: "PDF general",
@@ -9,6 +9,7 @@ const REPORT_TYPE_LABELS = {
   "out-of-range-pdf": "PDF fuera de rango",
   "monthly-pdf": "PDF mensual masivo",
   "monthly-excel": "Excel mensual masivo",
+  "monthly-out-of-range-pdf": "PDF mensual masivo fuera de rango",
 };
 
 export function getReportTypeLabel(reportType) {

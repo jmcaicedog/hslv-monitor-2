@@ -1,6 +1,6 @@
 export function reportLogTarget(body, reportType, user) {
   const identity = { userId: user.id, userName: user.name, userEmail: user.email };
-  if (reportType === "monthly-pdf" || reportType === "monthly-excel") {
+  if (reportType === "monthly-pdf" || reportType === "monthly-excel" || reportType === "monthly-out-of-range-pdf") {
     if (!Number.isSafeInteger(body?.sensorCount) || body.sensorCount < 1) return null;
     return {
       sensorId: null,

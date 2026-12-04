@@ -28,6 +28,7 @@ function reportTypeClassName(reportType) {
     case "csv":
       return "bg-emerald-900/60 text-emerald-200 border-emerald-700";
     case "out-of-range-pdf":
+    case "monthly-out-of-range-pdf":
       return "bg-amber-900/60 text-amber-200 border-amber-700";
     default:
       return "bg-red-900/60 text-red-200 border-red-700";

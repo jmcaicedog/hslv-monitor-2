@@ -241,6 +241,6 @@ export async function buildMonthlyExcel(reports, metadata, onProgress) {
   return new Blob([await workbook.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
-export function downloadMonthlyReport(blob, month, format) {
-  saveBlob(blob, `reporte_mensual_${month}.${format === "pdf" ? "pdf" : "xlsx"}`);
+export function downloadMonthlyReport(blob, month, format, prefix = "reporte_mensual") {
+  saveBlob(blob, `${prefix}_${month}.${format === "pdf" ? "pdf" : "xlsx"}`);
 }
