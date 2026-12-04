@@ -417,7 +417,7 @@ export async function getSensorsOverview() {
 
 export async function getMonthlyReportReadings(sensorId, month) {
   const sensor = await query(
-    "SELECT id, title, description FROM sensors WHERE id = $1",
+    "SELECT title FROM sensors WHERE id = $1",
     [sensorId]
   );
   if (!sensor.rows.length) return null;
@@ -428,8 +428,7 @@ export async function getMonthlyReportReadings(sensorId, month) {
      FROM generate_series($2::date::timestamp, ($3::date - 1)::timestamp, interval '1 day') AS day
      CROSS JOIN (VALUES (9), (16)) AS target(hour)
      LEFT JOIN LATERAL (
-       SELECT observed_at, temperatura, humedad, temperatura_2, humedad_2,
-              voltaje, presion, luz
+       SELECT observed_at, temperatura, humedad
        FROM sensor_readings
        WHERE sensor_id = $1
          AND observed_at >= (day AT TIME ZONE 'America/Bogota')
@@ -442,13 +441,9 @@ export async function getMonthlyReportReadings(sensorId, month) {
      ORDER BY day, target.hour, sr.observed_at`,
     [sensorId, month + "-01", end.slice(0, 10)]
   );
-  const isCarro = isCarroDeParoSensor(sensor.rows[0]);
   const candidates = rows.filter((row) => row.observed_at).map((row) => ({
     day: row.day, hour: row.hour, timestamp: row.observed_at,
     temperatura: row.temperatura, humedad: row.humedad,
-    temperatura2: isCarro ? row.temperatura_2 : null,
-    humedad2: isCarro ? row.humedad_2 : null,
-    voltaje: row.voltaje, presion: isCarro ? null : row.presion, luz: row.luz,
   }));
   return {
     sensorName: sensor.rows[0].title,

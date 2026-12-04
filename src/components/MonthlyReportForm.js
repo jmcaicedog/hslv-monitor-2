@@ -158,7 +158,7 @@ export default function MonthlyReportForm({ outOfRange = false }) {
         <p className="text-sm text-gray-300">
           {outOfRange
             ? "Se analizan todas las lecturas de temperatura y humedad del mes en hora de Colombia; los valores iguales a cero se excluyen."
-            : "Se seleccionan las lecturas más cercanas a las 9:00 y 16:00 de cada día, en hora de Colombia, sin repetir lecturas. Los datos faltantes quedan vacíos."}
+            : "Se incluyen humedad y temperatura con las lecturas más cercanas a las 9:00 y 16:00 de cada día, en hora de Colombia, sin repetir lecturas. Las filas sin datos se omiten de cada tabla."}
         </p>
         {error && <p role="alert" className="rounded border border-red-700 bg-red-900/50 p-3 text-red-200">{error}</p>}
         <form onSubmit={generate} className="space-y-6">

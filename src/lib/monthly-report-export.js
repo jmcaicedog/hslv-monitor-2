@@ -18,7 +18,7 @@ function observedAt(row) {
 
 function metricsFor(rows) {
   const present = REPORT_METRICS.filter(({ key }) => rows.some((row) => valueFor(row, key) !== null));
-  return present.length ? present : REPORT_METRICS.slice(0, 2);
+  return present.length ? present : REPORT_METRICS;
 }
 
 function extremaFor(rows, key) {
@@ -54,10 +54,8 @@ function chartFor(rows, metric, threshold) {
   const min = Math.min(...numbers);
   const max = Math.max(...numbers);
   const thresholdKeys = {
-    temperatura: ["tempMin", "tempMax"], temperatura2: ["tempMin", "tempMax"],
-    humedad: ["humMin", "humMax"], humedad2: ["humMin", "humMax"],
-    voltaje: ["voltMin"], presion: ["pressureMin", "pressureMax"],
-    luz: ["lightMin", "lightMax"],
+    temperatura: ["tempMin", "tempMax"],
+    humedad: ["humMin", "humMax"],
   };
   const limits = (thresholdKeys[metric.key] || []).map((key) => ({
     key, value: threshold?.[key] == null ? null : Number(threshold[key]),
@@ -182,14 +180,15 @@ export async function buildMonthlyPdf(reports, metadata, onProgress) {
       ensure(16);
       tableHeader();
       for (const row of report.rows) {
+        const value = valueFor(row, metric.key);
+        if (value === null) continue;
         if (y + 5 > bottom) { doc.addPage(); header(); tableHeader(); }
         doc.text(row.date, 10, y);
         doc.text(`${String(row.hour).padStart(2, "0")}:00`, 48, y);
         doc.text(observedAt(row), 90, y);
-        const value = valueFor(row, metric.key);
         const color = extremeColor(value, extrema);
         if (color) doc.setTextColor(`#${color}`);
-        doc.text(value === null ? "" : value.toFixed(2), 165, y);
+        doc.text(value.toFixed(2), 165, y);
         if (color) doc.setTextColor(0, 0, 0);
         y += 5;
       }
@@ -229,6 +228,7 @@ export async function buildMonthlyExcel(reports, metadata, onProgress) {
       header.font = { bold: true };
       for (const row of report.rows) {
         const value = valueFor(row, metric.key);
+        if (value === null) continue;
         const excelRow = sheet.addRow([row.date, `${String(row.hour).padStart(2, "0")}:00`, observedAt(row), value]);
         const valueCell = excelRow.getCell(4);
         valueCell.numFmt = "0.00";

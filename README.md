@@ -20,11 +20,11 @@ usuarios autenticados. Permite buscar y filtrar sensores por ubicación y estado
 seleccionar sensores y exportar uno de los últimos 12 meses completos a PDF o
 Excel. Las selecciones se conservan al cambiar los filtros.
 
-El reporte incluye gráficas y tablas por sensor con dos filas por día: las
-lecturas más cercanas a las 9:00 y 16:00, en hora de Colombia
+El reporte incluye gráficas y tablas de humedad y temperatura por sensor,
+con hasta dos lecturas por día: las más cercanas a las 9:00 y 16:00, en hora de Colombia
 (`America/Bogota`), sin límite de distancia y sin reutilizar una lectura para
-ambos horarios. Si no hay lectura disponible para una fila, sus valores quedan
-vacíos. Se muestra también la hora real de cada lectura. El nombre del
+ambos horarios. Las tablas omiten las filas sin valor para la variable
+correspondiente. Se muestra también la hora real de cada lectura. El nombre del
 usuario autenticado y las observaciones se incluyen en el archivo y en el
 historial de generación, con un solo registro por reporte masivo.
 Para cada sensor se muestran primero las gráficas y después las tablas;
